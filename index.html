@@ -161,9 +161,9 @@
     // ==========================================
     // 密碼鎖設定區（更換密碼時只需改這裡）
     // ==========================================
-    const PIN_VERSION = '1'; // 每次換密碼就 +1（例如 '2'），已解鎖的手機就會自動要求重輸
-    const PIN_SALT = '';     // 測試階段留空；正式換密碼時建議改為 'ltjh-' 再算 SHA-256
-    const PIN_HASH = '9af15b336e6a9619928537df30b2e6a2376569fcf9d7e773eccede65606529a0'; // 測試密碼：0000
+    const PIN_VERSION = '2'; // 每次換密碼就 +1（例如 '2'），已解鎖的手機就會自動要求重輸
+    const PIN_SALT = 'ltjh-';     // 測試階段留空；正式換密碼時建議改為 'ltjh-' 再算 SHA-256
+    const PIN_HASH = '6419e573ae69e96cd0ccd7bb21f3652072d56c7063c90dca38be314d050fe30a'; // 測試密碼：0000
 
     const firebaseConfig = {
       apiKey: "AIzaSyANe-EUeB01ohzzRWOVZWIGCgSNt0P17ek",
