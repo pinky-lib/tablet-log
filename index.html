@@ -9,11 +9,52 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .animate-shake { animation: shake 0.35s ease-in-out; }
   </style>
 </head>
 <body class="bg-slate-100 min-h-screen py-5 px-3">
 
-  <div class="max-w-md mx-auto bg-white rounded-2xl shadow-md p-5">
+  <!-- 九宮格密碼鎖畫面 -->
+  <div id="pinOverlay" class="max-w-sm mx-auto bg-white rounded-2xl shadow-md p-6 mt-4 hidden">
+    <div class="flex flex-col items-center mb-6">
+      <img src="./favicon.png?v=1" alt="校徽" onerror="this.style.display='none'" class="w-14 h-14 mb-3 rounded-xl">
+      <h1 class="text-lg font-bold text-slate-800">LTJH班級平板使用紀錄</h1>
+      <p class="text-xs text-slate-500 mt-1">請輸入 4 位數教師通行碼</p>
+    </div>
+
+    <!-- 4 個密碼圓點 -->
+    <div id="pinDots" class="flex justify-center gap-4 mb-3">
+      <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-300 transition-colors"></span>
+      <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-300 transition-colors"></span>
+      <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-300 transition-colors"></span>
+      <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-300 transition-colors"></span>
+    </div>
+    <p id="pinError" class="text-center text-xs text-red-500 h-4 mb-4"></p>
+
+    <!-- 3x4 數字鍵盤 -->
+    <div id="pinKeypad" class="grid grid-cols-3 gap-3 select-none">
+      <button type="button" data-key="1" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 active:scale-95 text-xl font-semibold text-slate-800 transition touch-manipulation">1</button>
+      <button type="button" data-key="2" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 active:scale-95 text-xl font-semibold text-slate-800 transition touch-manipulation">2</button>
+      <button type="button" data-key="3" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 active:scale-95 text-xl font-semibold text-slate-800 transition touch-manipulation">3</button>
+      <button type="button" data-key="4" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 active:scale-95 text-xl font-semibold text-slate-800 transition touch-manipulation">4</button>
+      <button type="button" data-key="5" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 active:scale-95 text-xl font-semibold text-slate-800 transition touch-manipulation">5</button>
+      <button type="button" data-key="6" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 active:scale-95 text-xl font-semibold text-slate-800 transition touch-manipulation">6</button>
+      <button type="button" data-key="7" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 active:scale-95 text-xl font-semibold text-slate-800 transition touch-manipulation">7</button>
+      <button type="button" data-key="8" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 active:scale-95 text-xl font-semibold text-slate-800 transition touch-manipulation">8</button>
+      <button type="button" data-key="9" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 active:scale-95 text-xl font-semibold text-slate-800 transition touch-manipulation">9</button>
+      <button type="button" data-key="clear" class="h-14 rounded-xl bg-slate-50 hover:bg-slate-200 active:bg-slate-300 active:scale-95 text-sm font-medium text-slate-500 transition touch-manipulation">清除</button>
+      <button type="button" data-key="0" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 active:scale-95 text-xl font-semibold text-slate-800 transition touch-manipulation">0</button>
+      <button type="button" data-key="back" class="h-14 rounded-xl bg-slate-50 hover:bg-slate-200 active:bg-slate-300 active:scale-95 text-lg font-medium text-slate-600 transition touch-manipulation">⌫</button>
+    </div>
+  </div>
+
+  <!-- 主登記畫面（解鎖後顯示） -->
+  <div id="mainApp" class="max-w-md mx-auto bg-white rounded-2xl shadow-md p-5 hidden">
     <h1 class="text-xl font-bold text-slate-800 flex items-center justify-center gap-2 mb-5">
       <svg class="w-6 h-6 text-slate-800 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="4" y="2" width="16" height="20" rx="2.5" ry="2.5"></rect>
@@ -117,6 +158,13 @@
       initializeFirestore, collection, doc, getDoc, setDoc, deleteDoc, getDocs, query, where
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+    // ==========================================
+    // 密碼鎖設定區（更換密碼時只需改這裡）
+    // ==========================================
+    const PIN_VERSION = '1'; // 每次換密碼就 +1（例如 '2'），已解鎖的手機就會自動要求重輸
+    const PIN_SALT = '';     // 測試階段留空；正式換密碼時建議改為 'ltjh-' 再算 SHA-256
+    const PIN_HASH = '9af15b336e6a9619928537df30b2e6a2376569fcf9d7e773eccede65606529a0'; // 測試密碼：0000
+
     const firebaseConfig = {
       apiKey: "AIzaSyANe-EUeB01ohzzRWOVZWIGCgSNt0P17ek",
       authDomain: "ltjh-tablet-log.firebaseapp.com",
@@ -132,7 +180,112 @@
     });
     const COLLECTION_NAME = 'tablet_logs';
 
-    // 取得或產生本機專屬識別碼（用於同裝置誤登自刪鎖定）
+    // ==========================================
+    // 密碼鎖邏輯（SHA-256 ＋ 方案 A 記住裝置）
+    // ==========================================
+    let currentPin = '';
+    let isVerifyingPin = false;
+    let appInitialized = false;
+
+    async function sha256Hex(text) {
+      const data = new TextEncoder().encode(text);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hashBuffer))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+
+    function updatePinDots(isError = false) {
+      const dots = document.querySelectorAll('.pin-dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.remove('bg-slate-800', 'border-slate-800', 'bg-red-500', 'border-red-500', 'border-slate-300');
+        if (isError) {
+          dot.classList.add('bg-red-500', 'border-red-500');
+        } else if (idx < currentPin.length) {
+          dot.classList.add('bg-slate-800', 'border-slate-800');
+        } else {
+          dot.classList.add('border-slate-300');
+        }
+      });
+    }
+
+    async function handlePinInput(key) {
+      if (isVerifyingPin) return;
+      const errEl = document.getElementById('pinError');
+      errEl.textContent = '';
+
+      if (key === 'clear') {
+        currentPin = '';
+        updatePinDots();
+        return;
+      }
+      if (key === 'back') {
+        currentPin = currentPin.slice(0, -1);
+        updatePinDots();
+        return;
+      }
+      if (!/^\d$/.test(key) || currentPin.length >= 4) return;
+
+      currentPin += key;
+      updatePinDots();
+
+      if (currentPin.length === 4) {
+        isVerifyingPin = true;
+        const hash = await sha256Hex(PIN_SALT + currentPin);
+        if (hash === PIN_HASH.toLowerCase()) {
+          localStorage.setItem('tablet_pin_ver', PIN_VERSION);
+          unlockApp();
+        } else {
+          const dotsWrap = document.getElementById('pinDots');
+          updatePinDots(true);
+          errEl.textContent = '通行碼錯誤，請重新輸入';
+          dotsWrap.classList.add('animate-shake');
+          setTimeout(() => {
+            dotsWrap.classList.remove('animate-shake');
+            currentPin = '';
+            updatePinDots();
+            isVerifyingPin = false;
+          }, 420);
+        }
+      }
+    }
+
+    function unlockApp() {
+      document.getElementById('pinOverlay').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      if (!appInitialized) {
+        appInitialized = true;
+        init();
+      }
+    }
+
+    function boot() {
+      if (localStorage.getItem('tablet_pin_ver') === PIN_VERSION) {
+        unlockApp();
+        return;
+      }
+
+      document.getElementById('pinOverlay').classList.remove('hidden');
+
+      // 手機/滑鼠點選九宮格
+      document.getElementById('pinKeypad').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-key]');
+        if (!btn) return;
+        handlePinInput(btn.dataset.key);
+      });
+
+      // 電腦實體鍵盤支援
+      document.addEventListener('keydown', (e) => {
+        if (document.getElementById('pinOverlay').classList.contains('hidden')) return;
+        if (/^\d$/.test(e.key)) handlePinInput(e.key);
+        else if (e.key === 'Backspace') handlePinInput('back');
+        else if (e.key === 'Escape') handlePinInput('clear');
+      });
+    }
+
+    // ==========================================
+    // 主程式（平板登記系統）
+    // ==========================================
     function getDeviceToken() {
       let token = localStorage.getItem('tablet_deviceToken');
       if (!token) {
@@ -212,7 +365,6 @@
       });
       document.getElementById('useDate').addEventListener('change', loadRecords);
 
-      // 監聽刪除按鈕點擊（事件委派）
       document.getElementById('recentList').addEventListener('click', async (e) => {
         const btn = e.target.closest('.delete-record-btn');
         if (!btn) return;
@@ -387,7 +539,6 @@
 
       const displayList = showAllRecords ? allRecords : allRecords.slice(0, 5);
       list.innerHTML = displayList.map(r => {
-        // 僅在「尚未同步」且「同一台裝置」時顯示刪除鈕
         const canDelete = r.synced === false && r.deviceToken === myDeviceToken;
         const label = `${r.date} ${r.className} ${r.period}`;
         const actionHtml = canDelete
@@ -518,7 +669,7 @@
       el.classList.remove('hidden');
     }
 
-    init();
+    boot();
   </script>
 </body>
 </html>
