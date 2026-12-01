@@ -163,7 +163,7 @@
     // ==========================================
     const PIN_VERSION = '2'; // 每次換密碼就 +1（例如 '2'），已解鎖的手機就會自動要求重輸
     const PIN_SALT = 'ltjh-';     // 測試階段留空；正式換密碼時建議改為 'ltjh-' 再算 SHA-256
-    const PIN_HASH = '6419e573ae69e96cd0ccd7bb21f3652072d56c7063c90dca38be314d050fe30a'; // 測試密碼：0000
+    const PIN_HASH = '6419e573ae69e96cd0ccd7bb21f3652072d56c7063c90dca38be314d050fe30a'; // 密碼：8080
 
     const firebaseConfig = {
       apiKey: "AIzaSyANe-EUeB01ohzzRWOVZWIGCgSNt0P17ek",
@@ -267,14 +267,12 @@
 
       document.getElementById('pinOverlay').classList.remove('hidden');
 
-      // 手機/滑鼠點選九宮格
       document.getElementById('pinKeypad').addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-key]');
         if (!btn) return;
         handlePinInput(btn.dataset.key);
       });
 
-      // 電腦實體鍵盤支援
       document.addEventListener('keydown', (e) => {
         if (document.getElementById('pinOverlay').classList.contains('hidden')) return;
         if (/^\d$/.test(e.key)) handlePinInput(e.key);
@@ -294,7 +292,19 @@
       }
       return token;
     }
+
+    function getDeviceType() {
+      const ua = navigator.userAgent || '';
+      if (/iPhone/i.test(ua)) return 'iPhone';
+      if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
+      if (/Android/i.test(ua)) return 'Android';
+      if (/Windows/i.test(ua)) return 'Windows';
+      if (/Macintosh|Mac OS X/i.test(ua)) return 'Mac';
+      return '其他';
+    }
+
     const myDeviceToken = getDeviceToken();
+    const myDeviceType = getDeviceType();
 
     const GRADE_CLASSES = {
       '七年級': ['701', '702', '703', '704', '705', '706', '其它'],
@@ -636,7 +646,8 @@
           teacherName,
           semester,
           synced: false,
-          deviceToken: myDeviceToken
+          deviceToken: myDeviceToken,
+          deviceType: myDeviceType
         };
 
         await setDoc(docRef, newRecord);
