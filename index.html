@@ -384,11 +384,13 @@
       });
     }
 
-    async function loadTeacherList() {
+	async function loadTeacherList() {
       const nameSelect = document.getElementById('teacherName');
       try {
-        const res = await fetch(`./teachers.json?v=${Date.now()}`);
-        const teachers = await res.json();
+        const snap = await getDoc(doc(db, 'settings', 'teachers'));
+        if (!snap.exists()) throw new Error('尚未上傳教師名單');
+        const teachers = JSON.parse(snap.data().listJson || '[]');
+
         if (Array.isArray(teachers)) {
           nameSelect.innerHTML = '<option value="">請選擇姓名</option>';
           teacherSubjectMap = {};
