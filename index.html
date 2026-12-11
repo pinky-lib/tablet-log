@@ -123,12 +123,19 @@
         <div id="periodContainer" class="grid grid-cols-5 gap-1.5"></div>
       </div>
 
-      <!-- 4. 課程內容簡述（選填） -->
+      <!-- 4. 課程內容簡述（選填）＋ 常用快捷標籤 -->
       <div>
         <label for="courseContent" class="block text-sm font-medium text-slate-700 mb-1">課程內容簡述（選填）</label>
         <input type="text" id="courseContent" maxlength="100"
-          placeholder="例：因材網、酷英、查資料、閱讀寫作、創作..."
+          placeholder="點下方標籤帶入，或輸入細節（如因材網、酷英）"
           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-500">
+        <div id="courseTagContainer" class="flex flex-wrap gap-1.5 mt-2">
+          <button type="button" data-tag="學習平台" class="course-tag-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 transition touch-manipulation">+ 學習平台</button>
+          <button type="button" data-tag="互動測驗" class="course-tag-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 transition touch-manipulation">+ 互動測驗</button>
+          <button type="button" data-tag="查資料" class="course-tag-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 transition touch-manipulation">+ 查資料</button>
+          <button type="button" data-tag="數位閱讀" class="course-tag-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 transition touch-manipulation">+ 數位閱讀</button>
+          <button type="button" data-tag="簡報創作" class="course-tag-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 transition touch-manipulation">+ 簡報創作</button>
+        </div>
       </div>
 
       <!-- 送出按鈕 -->
@@ -386,6 +393,19 @@
         loadRecords();
       });
       document.getElementById('useDate').addEventListener('change', loadRecords);
+
+      document.getElementById('courseTagContainer').addEventListener('click', (e) => {
+        const btn = e.target.closest('.course-tag-btn');
+        if (!btn) return;
+        const tag = btn.dataset.tag;
+        const input = document.getElementById('courseContent');
+        const current = input.value.trim();
+        const existing = current ? current.split(/[、,，\s]+/).filter(Boolean) : [];
+        if (!existing.includes(tag)) {
+          input.value = current ? `${current}、${tag}` : tag;
+        }
+        input.focus();
+      });
 
       document.getElementById('recentList').addEventListener('click', async (e) => {
         const btn = e.target.closest('.delete-record-btn');
