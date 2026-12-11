@@ -123,19 +123,13 @@
         <div id="periodContainer" class="grid grid-cols-5 gap-1.5"></div>
       </div>
 
-      <!-- 4. 課程內容簡述（選填）＋ 常用快捷標籤 -->
+      <!-- 4. 課程內容簡述（選填・唯讀顯示區 ＋ 9 個快捷標籤複選） -->
       <div>
         <label for="courseContent" class="block text-sm font-medium text-slate-700 mb-1">課程內容簡述（選填）</label>
-        <input type="text" id="courseContent" maxlength="100"
-          placeholder="點下方標籤帶入，或輸入細節（如因材網、酷英）"
-          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-500">
-        <div id="courseTagContainer" class="flex flex-wrap gap-1.5 mt-2">
-          <button type="button" data-tag="學習平台" class="course-tag-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 transition touch-manipulation">+ 學習平台</button>
-          <button type="button" data-tag="互動測驗" class="course-tag-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 transition touch-manipulation">+ 互動測驗</button>
-          <button type="button" data-tag="查資料" class="course-tag-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 transition touch-manipulation">+ 查資料</button>
-          <button type="button" data-tag="數位閱讀" class="course-tag-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 transition touch-manipulation">+ 數位閱讀</button>
-          <button type="button" data-tag="簡報創作" class="course-tag-btn px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 transition touch-manipulation">+ 簡報創作</button>
-        </div>
+        <input type="text" id="courseContent" readonly
+          placeholder="請點選下方標籤（可複選，再點一次取消）"
+          class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none cursor-default">
+        <div id="courseTagContainer" class="grid grid-cols-3 gap-1.5 mt-2"></div>
       </div>
 
       <!-- 送出按鈕 -->
@@ -342,9 +336,16 @@
       '午休',   '第5節', '第6節', '第7節', '第8節'
     ];
 
+    const COURSE_TAGS = [
+      '學習平台', '互動測驗', '查資料',
+      '數位閱讀', '簡報創作', '影音學習',
+      '分組共編', '拍照錄影', '其他活動'
+    ];
+
     let selectedGrade = '七年級';
     let selectedClass = '';
     let selectedPeriod = '';
+    let selectedCourseTags = [];
     let allRecords = [];
     let showAllRecords = false;
     let teacherSubjectMap = {};
@@ -386,6 +387,7 @@
       renderGrades();
       renderClasses(selectedGrade);
       renderPeriods();
+      renderCourseTags();
       loadTeacherList();
 
       document.getElementById('teacherName').addEventListener('change', (e) => {
@@ -393,19 +395,6 @@
         loadRecords();
       });
       document.getElementById('useDate').addEventListener('change', loadRecords);
-
-      document.getElementById('courseTagContainer').addEventListener('click', (e) => {
-        const btn = e.target.closest('.course-tag-btn');
-        if (!btn) return;
-        const tag = btn.dataset.tag;
-        const input = document.getElementById('courseContent');
-        const current = input.value.trim();
-        const existing = current ? current.split(/[、,，\s]+/).filter(Boolean) : [];
-        if (!existing.includes(tag)) {
-          input.value = current ? `${current}、${tag}` : tag;
-        }
-        input.focus();
-      });
 
       document.getElementById('recentList').addEventListener('click', async (e) => {
         const btn = e.target.closest('.delete-record-btn');
@@ -477,6 +466,7 @@
           renderGrades();
           renderClasses(grade);
           renderPeriods();
+          renderCourseTags();
         };
         container.appendChild(btn);
       });
@@ -521,6 +511,33 @@
         btn.onclick = () => {
           selectedPeriod = p;
           renderPeriods();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderCourseTags() {
+      const container = document.getElementById('courseTagContainer');
+      container.innerHTML = '';
+      const activeTheme = GRADE_THEMES[selectedGrade];
+      COURSE_TAGS.forEach(tag => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = selectedCourseTags.includes(tag);
+        btn.textContent = isActive ? `✓ ${tag}` : tag;
+        btn.className = 'py-1.5 text-xs font-medium rounded-lg border transition touch-manipulation ' + (
+          isActive
+            ? `${activeTheme} font-semibold`
+            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+        );
+        btn.onclick = () => {
+          if (selectedCourseTags.includes(tag)) {
+            selectedCourseTags = selectedCourseTags.filter(t => t !== tag);
+          } else {
+            selectedCourseTags.push(tag);
+          }
+          document.getElementById('courseContent').value = selectedCourseTags.join('、');
+          renderCourseTags();
         };
         container.appendChild(btn);
       });
@@ -649,7 +666,7 @@
       const teacherName = document.getElementById('teacherName').value.trim();
       const subject = document.getElementById('subject').value;
       const date = document.getElementById('useDate').value;
-      const courseContent = document.getElementById('courseContent').value.trim();
+      const courseContent = selectedCourseTags.join('、');
       const semester = getSemesterName(date);
 
       localStorage.setItem('tablet_teacherName', teacherName);
@@ -695,7 +712,9 @@
 
         showStatus(`✅ 已登記至「${semester}」共 1 節！`, 'text-emerald-600');
         selectedPeriod = '';
+        selectedCourseTags = [];
         renderPeriods();
+        renderCourseTags();
         document.getElementById('courseContent').value = '';
       } catch (err) {
         console.error(err);
