@@ -108,14 +108,14 @@
           class="block w-full max-w-full min-w-0 appearance-none bg-white rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
       </div>
 
-      <!-- 1. 先選年級 -->
+      <!-- 1. 先選年級（含跨年級，4 欄並排） -->
       <div>
         <label class="block text-sm font-medium text-slate-700 mb-1.5">選擇年級</label>
-        <div id="gradeContainer" class="grid grid-cols-3 gap-2"></div>
+        <div id="gradeContainer" class="grid grid-cols-4 gap-1.5"></div>
       </div>
 
-      <!-- 2. 再選班級（每列 5 個、2 列） -->
-      <div>
+      <!-- 2. 再選班級（每列 5 個、2 列；選跨年級時自動隱藏） -->
+      <div id="classSection">
         <label class="block text-sm font-medium text-slate-700 mb-1.5">選擇班級</label>
         <div id="classContainer" class="grid grid-cols-5 gap-1.5"></div>
       </div>
@@ -325,13 +325,15 @@
     const GRADE_CLASSES = {
       '七年級': ['701', '702', '703', '704', '705', '706', '資優班', '資源班', '其它'],
       '八年級': ['801', '802', '803', '804', '805', '806', '資優班', '資源班', '其它'],
-      '九年級': ['901', '902', '903', '904', '905', '906', '907', '資優班', '資源班', '其它']
+      '九年級': ['901', '902', '903', '904', '905', '906', '907', '資優班', '資源班', '其它'],
+      '跨年級': []
     };
 
     const GRADE_THEMES = {
       '七年級': 'bg-emerald-600 text-white border-emerald-600',
       '八年級': 'bg-orange-500 text-white border-orange-500',
-      '九年級': 'bg-violet-600 text-white border-violet-600'
+      '九年級': 'bg-violet-600 text-white border-violet-600',
+      '跨年級': 'bg-sky-600 text-white border-sky-600'
     };
 
     const PERIODS = [
@@ -460,11 +462,11 @@
         btn.textContent = grade;
         const isActive = grade === selectedGrade;
         btn.className = isActive
-          ? `py-2 text-sm font-semibold rounded-lg border transition ${GRADE_THEMES[grade]}`
-          : 'py-2 text-sm font-medium rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition';
+          ? `py-2 text-sm font-semibold rounded-lg border transition whitespace-nowrap ${GRADE_THEMES[grade]}`
+          : 'py-2 text-sm font-medium rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition whitespace-nowrap';
         btn.onclick = () => {
           selectedGrade = grade;
-          selectedClass = '';
+          selectedClass = (grade === '跨年級') ? '跨年級' : '';
           renderGrades();
           renderClasses(grade);
           renderPeriods();
@@ -475,7 +477,14 @@
     }
 
     function renderClasses(grade) {
+      const section = document.getElementById('classSection');
       const container = document.getElementById('classContainer');
+      if (grade === '跨年級') {
+        section.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+      section.classList.remove('hidden');
       container.innerHTML = '';
       const activeTheme = GRADE_THEMES[grade];
       GRADE_CLASSES[grade].forEach(cls => {
