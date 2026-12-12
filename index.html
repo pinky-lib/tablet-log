@@ -123,13 +123,13 @@
         <div id="periodContainer" class="grid grid-cols-5 gap-1.5"></div>
       </div>
 
-      <!-- 4. 課程內容簡述（選填・唯讀顯示區 ＋ 9 個快捷標籤複選） -->
+      <!-- 4. 課堂平板應用（唯讀顯示區 ＋ 8 個快捷標籤複選，4×2） -->
       <div>
-        <label for="courseContent" class="block text-sm font-medium text-slate-700 mb-1">課程內容簡述（選填）</label>
+        <label for="courseContent" class="block text-sm font-medium text-slate-700 mb-1">課堂平板應用</label>
         <input type="text" id="courseContent" readonly
           placeholder="請點選下方標籤（可複選，再點一次取消）"
           class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none cursor-default">
-        <div id="courseTagContainer" class="grid grid-cols-3 gap-1.5 mt-2"></div>
+        <div id="courseTagContainer" class="grid grid-cols-4 gap-1.5 mt-2"></div>
       </div>
 
       <!-- 送出按鈕 -->
@@ -337,9 +337,8 @@
     ];
 
     const COURSE_TAGS = [
-      '學習平台', '互動測驗', '查資料',
-      '數位閱讀', '簡報創作', '影音學習',
-      '分組共編', '拍照錄影', '其他活動'
+      '學習平台', '互動測驗', '查資料', '數位閱讀',
+      '數位創作', '影音學習', '拍照錄影', '其他活動'
     ];
 
     let selectedGrade = '七年級';
@@ -525,7 +524,7 @@
         btn.type = 'button';
         const isActive = selectedCourseTags.includes(tag);
         btn.textContent = isActive ? `✓ ${tag}` : tag;
-        btn.className = 'py-1.5 text-xs font-medium rounded-lg border transition touch-manipulation ' + (
+        btn.className = 'py-1.5 px-1 text-xs font-medium rounded-lg border transition touch-manipulation ' + (
           isActive
             ? `${activeTheme} font-semibold`
             : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
